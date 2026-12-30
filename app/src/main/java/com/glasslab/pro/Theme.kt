@@ -19,10 +19,14 @@ enum class Skin(val title: String, val accent: Long, val defaultRadius: Int) {
 
 /** 材质参数（全局） */
 data class GlassTokens(
-    val blurRadius: Float = 24f,   // dp
-    val tintAlpha: Float = 0.42f,  // 背景白染色 0..1
+    val blurRadius: Float = 30f,   // dp
+    val tintAlpha: Float = 0.55f,  // 背景白染色 0..1
     val rimAlpha: Float = 0.85f,   // 边缘高光 0..1
     val radius: Float = 28f,       // 卡片圆角 dp
+    val refraction: Float = 55f,   // 折射强度 0..100
+    val thickness: Float = 60f,    // 玻璃厚度 0..100
+    val useRefraction: Boolean = false, // 是否用 haze-glass 折射（默认纯模糊，折射为实验开关）
+    val dispersion: Boolean = false,    // 色散
 )
 
 data class Song(val title: String, val artist: String, val vip: Boolean, val colors: List<Color>)
@@ -34,6 +38,14 @@ class AppState {
     var settingsOpen by mutableStateOf(false)
     var playing by mutableStateOf(false)
     var floatTab by mutableStateOf(0)
+    var progress by mutableStateOf(0.18f)   // 播放进度 0..1
+    val durationSec = 214                   // 3:34
+    val positionSec: Int get() = (progress * durationSec).toInt()
+
+    fun advance(dt: Float) {
+        progress += dt / durationSec
+        if (progress >= 1f) { progress = 0f; playing = false }
+    }
 
     val songs = mutableStateListOf(
         Song("差三岁", "Jam", false, listOf(Color(0xFF5B8DEF), Color(0xFF9BC4FF))),

@@ -18,6 +18,12 @@ import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.glass.GlassOptics
+import dev.chrisbanes.haze.glass.OpticalSizeValue
+import dev.chrisbanes.haze.glass.GlassStyle
+import dev.chrisbanes.haze.glass.SurfaceProfile
+import dev.chrisbanes.haze.glass.hazeGlass
+import androidx.compose.foundation.shape.CornerSize
 
 /**
  * 按当前 token 生成 Haze 模糊样式。
@@ -25,9 +31,31 @@ import dev.chrisbanes.haze.blur.hazeBlur
 @Composable
 fun rememberGlassStyle(tokens: GlassTokens): HazeBlurStyle = remember(tokens) {
     HazeBlurStyle {
+        blurEnabled(true)
         blurRadius(tokens.blurRadius.dp)
         backgroundColor(Color.White.copy(alpha = tokens.tintAlpha))
         noiseFactor(0.03f)
+    }
+}
+
+/** Haze Glass 2 折射风格：从内置 Regular 出发，按 token 改折射/模糊/色散/高光。 */
+@Composable
+fun rememberHazeGlassStyle(tokens: GlassTokens, round: Boolean): GlassStyle = remember(tokens, round) {
+    GlassStyle.regular.then {
+        shape(RoundedCornerShape(if (round) 999.dp else tokens.radius.dp))
+        surfaceProfile(if (round) SurfaceProfile.Circle else SurfaceProfile.Squircle)
+        optics(
+            GlassOptics.regular.copy(
+                refractionStrength = (0.25f + 0.55f * (tokens.refraction / 100f)).coerceIn(0f, 1f),
+                refractionHeightFraction = (0.12f + 0.20f * (tokens.thickness / 100f)).coerceIn(0f, 1f),
+                blurRadius = OpticalSizeValue.Fixed(tokens.blurRadius.dp),
+            )
+        )
+        chromaticAberrationStrength(if (tokens.dispersion) 0.6f else 0f)
+        specularIntensity((0.5f + 0.5f * tokens.rimAlpha).coerceIn(0f, 1f))
+        tint(Color.White.copy(alpha = (tokens.tintAlpha * 0.6f).coerceIn(0f, 1f)))
+        backgroundColor(Color.White.copy(alpha = (tokens.tintAlpha * 0.45f).coerceIn(0f, 1f)))
+        edgeSoftness(1.dp)
     }
 }
 
@@ -42,16 +70,32 @@ fun GlassCard(
     shape: Shape = RoundedCornerShape(28.dp),
     state: HazeState,
     tokens: GlassTokens,
+    sourcesMode: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val style = rememberGlassStyle(tokens)
+    val glassStyle = rememberHazeGlassStyle(tokens, round = shape is RoundedCornerShape && shape.topStart == CornerSize(50))
     Box(modifier.clip(shape)) {
-        // 模糊采样
-        Box(
-            Modifier
-                .matchParentSize()
-                .hazeBlur(input = HazeInput.Backdrop(state), style = style)
-        )
+        // 材质采样：折射玻璃（haze-glass）或纯模糊
+        if (tokens.useRefraction) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .hazeGlass(
+                        input = if (sourcesMode) HazeInput.Sources(state) else HazeInput.Backdrop(state),
+                        style = glassStyle
+                    )
+            )
+        } else {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .hazeBlur(
+                        input = if (sourcesMode) HazeInput.Sources(state) else HazeInput.Backdrop(state),
+                        style = style
+                    )
+            )
+        }
         // 镜面高光
         Box(
             Modifier.matchParentSize().background(

@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -73,6 +74,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -85,6 +87,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun GlassProApp() {
     val state = remember { AppState() }
+    LaunchedEffect(state.playing) {
+        while (state.playing) {
+            delay(100)
+            state.advance(0.1f)
+        }
+    }
     val photoState = rememberHazeState()
     val listState = rememberHazeState()
     val tokens = state.tokens
@@ -102,7 +110,7 @@ fun GlassProApp() {
         SongList(
             state = state,
             hazeState = listState,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize().padding(bottom = 184.dp).clipToBounds()
         )
 
         // ——— 顶栏图标（压在照片上） ———
@@ -153,7 +161,7 @@ fun GlassProApp() {
         Row(
             Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 300.dp)
+                .padding(top = 292.dp)
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
@@ -186,7 +194,7 @@ fun GlassProApp() {
         Row(
             Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 520.dp, start = 22.dp, end = 22.dp)
+                .padding(top = 504.dp, start = 22.dp, end = 22.dp)
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -211,33 +219,56 @@ fun GlassProApp() {
             GlassCard(
                 modifier = Modifier.fillMaxWidth().height(74.dp),
                 shape = RoundedCornerShape(999.dp),
-                state = listState,
+                state = photoState,
                 tokens = tokens
             ) {
-                Row(
-                    Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier.size(54.dp).clip(CircleShape).background(Color(0xFF22303F)),
-                        contentAlignment = Alignment.Center
+                Box(Modifier.fillMaxSize()) {
+                    Row(
+                        Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            drawCover(listOf(Color(0xFF22303F), Color(0xFF6C4A2A)))
-                            drawCircle(Color(0xFF111111), radius = size.width * 0.10f)
+                        Box(
+                            Modifier.size(50.dp).clip(CircleShape).background(Color(0xFF22303F)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                drawCover(listOf(Color(0xFF22303F), Color(0xFF6C4A2A)))
+                                drawCircle(Color(0xFF111111), radius = size.width * 0.10f)
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("盛夏", color = Color(0xFF111111), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "${fmtTime(state.positionSec)} / ${fmtTime(state.durationSec)}",
+                                color = Color(0xFF3E4654), fontSize = 11.sp
+                            )
+                        }
+                        Pressable(onClick = { state.playing = !state.playing }, modifier = Modifier.size(44.dp)) {
+                            IconGlyph(if (state.playing) "pause" else "play", Color(0xFF111111), Modifier.size(26.dp))
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Pressable(onClick = { state.progress = (state.progress + 0.1f).coerceAtMost(0.99f) }, modifier = Modifier.size(44.dp)) {
+                            IconGlyph("next", Color(0xFF111111), Modifier.size(24.dp))
                         }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        "盛夏", color = Color(0xFF111111), fontSize = 18.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Pressable(onClick = { state.playing = !state.playing }, modifier = Modifier.size(44.dp)) {
-                        IconGlyph(if (state.playing) "pause" else "play", Color(0xFF111111), Modifier.size(26.dp))
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Pressable(onClick = {}, modifier = Modifier.size(44.dp)) {
-                        IconGlyph("next", Color(0xFF111111), Modifier.size(24.dp))
+                    // 播放进度条（细线，位于胶囊底部）
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(start = 22.dp, end = 22.dp, bottom = 9.dp)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0x33111111))
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(state.progress)
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(state.skin.accentColor)
+                        )
                     }
                 }
             }
@@ -250,7 +281,7 @@ fun GlassProApp() {
                 GlassCard(
                     modifier = Modifier.weight(1f).height(76.dp),
                     shape = RoundedCornerShape(999.dp),
-                    state = listState,
+                    state = photoState,
                     tokens = tokens
                 ) {
                     BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
@@ -290,7 +321,7 @@ fun GlassProApp() {
                 GlassCard(
                     modifier = Modifier.size(76.dp),
                     shape = CircleShape,
-                    state = listState,
+                    state = photoState,
                     tokens = tokens
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -322,6 +353,8 @@ fun GlassProApp() {
     }
 }
 
+private fun fmtTime(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
+
 /* ————————————————————— 列表 ————————————————————— */
 
 @Composable
@@ -335,7 +368,7 @@ private fun SongList(state: AppState, hazeState: dev.chrisbanes.haze.HazeState, 
     LazyColumn(
         state = lazyListState,
         modifier = modifier.hazeSource(hazeState),
-        contentPadding = PaddingValues(top = 560.dp, bottom = 230.dp, start = 20.dp, end = 20.dp),
+        contentPadding = PaddingValues(top = 540.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         items(state.songs, key = { it.title }) { song ->
@@ -408,7 +441,7 @@ private fun FeatureCard(
 ) {
     val tokens = state.tokens
     GlassCard(
-        modifier = Modifier.width(188.dp).height(206.dp),
+        modifier = Modifier.width(188.dp).height(196.dp),
         shape = shape,
         state = photoState,
         tokens = tokens
@@ -503,6 +536,20 @@ private fun SettingsPanel(state: AppState) {
             }
             SliderRow("边缘高光", (t.rimAlpha * 100).roundToInt(), 0..100) {
                 state.tokens = state.tokens.copy(rimAlpha = it / 100f)
+            }
+            SliderRow("折射强度", t.refraction.roundToInt(), 0..100) {
+                state.tokens = state.tokens.copy(refraction = it.toFloat())
+            }
+            SliderRow("玻璃厚度", t.thickness.roundToInt(), 0..100) {
+                state.tokens = state.tokens.copy(thickness = it.toFloat())
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("折射玻璃（haze-glass 实验）", color = Color(0xFF111111), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = t.useRefraction, onCheckedChange = { state.tokens = state.tokens.copy(useRefraction = it) })
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("色散", color = Color(0xFF111111), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Switch(checked = t.dispersion, onCheckedChange = { state.tokens = state.tokens.copy(dispersion = it) })
             }
         }
         Spacer(Modifier.height(14.dp))
