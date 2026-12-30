@@ -19,3 +19,5 @@ minSdk 31，compileSdk 37.2，AGP 9.5.3，Kotlin 2.5.0，Compose 1.13.0。
 ## 更新
 
 - v1.1.0：迷你播放条新增播放进度条与时间显示（可播放/暂停计时，下一首快进）；修复 Haze 模糊（blurEnabled）；列表视口避开底部 Dock；`haze-glass` 折射作为实验开关放在外观面板。
+
+- v1.2.0：haze-glass 折射玻璃默认开启（外观面板仍可关），修好折射与模糊叠加。

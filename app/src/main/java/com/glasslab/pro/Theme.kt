@@ -25,7 +25,7 @@ data class GlassTokens(
     val radius: Float = 28f,       // 卡片圆角 dp
     val refraction: Float = 55f,   // 折射强度 0..100
     val thickness: Float = 60f,    // 玻璃厚度 0..100
-    val useRefraction: Boolean = false, // 是否用 haze-glass 折射（默认纯模糊，折射为实验开关）
+    val useRefraction: Boolean = true,  // 默认开启 haze-glass 折射玻璃
     val dispersion: Boolean = false,    // 色散
 )
 
